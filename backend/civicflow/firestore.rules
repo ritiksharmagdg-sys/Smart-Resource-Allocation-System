@@ -1,0 +1,113 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 0. Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // HELPERS
+    // -------------------------------------------------------------------------
+    
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // -------------------------------------------------------------------------
+    // VOLUNTEERS
+    // -------------------------------------------------------------------------
+    
+    function isValidVolunteer(v) {
+      return v.name is string && v.name.size() > 0 && v.name.size() <= 100 &&
+             v.email is string && v.email.size() <= 100 &&
+             v.skills is list && v.skills.size() <= 50 &&
+             v.location in ['Downtown', 'Northside', 'Eastside', 'Westside'] &&
+             v.rating is number && v.rating >= 0 && v.rating <= 100 &&
+             v.availability is bool;
+    }
+
+    match /volunteers/{userId} {
+      allow get: if isSignedIn();
+      allow list: if isSignedIn();
+      allow create: if isOwner(userId) && 
+                       isValidId(userId) &&
+                       isValidVolunteer(incoming()) &&
+                       incoming().email == request.auth.token.email &&
+                       incoming().createdAt == request.time;
+      allow update: if isOwner(userId) && 
+                       isValidVolunteer(incoming()) &&
+                       incoming().email == existing().email &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         // Action: Toggle Availability
+                         incoming().diff(existing()).affectedKeys().hasOnly(['availability']) ||
+                         // Action: Update Profile
+                         incoming().diff(existing()).affectedKeys().hasOnly(['name', 'skills', 'location'])
+                       );
+    }
+
+    // -------------------------------------------------------------------------
+    // MISSIONS
+    // -------------------------------------------------------------------------
+
+    function isValidMission(m) {
+      return m.title is string && m.title.size() > 0 && m.title.size() <= 200 &&
+             m.priority in ['urgent', 'high', 'medium', 'low'] &&
+             m.location in ['Downtown', 'Northside', 'Eastside', 'Westside'] &&
+             m.status in ['open', 'resolved'] &&
+             m.urgencyScore is number && m.urgencyScore >= 0 && m.urgencyScore <= 10;
+    }
+
+    match /missions/{missionId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() && isValidId(missionId) && isValidMission(incoming()) && 
+                       incoming().createdAt == request.time;
+      allow update: if isSignedIn() && isValidMission(incoming()) && 
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['status', 'urgencyScore', 'priority', 'location', 'title', 'requiredSkills']);
+      allow delete: if isSignedIn();
+    }
+
+    // -------------------------------------------------------------------------
+    // ASSIGNMENTS
+    // -------------------------------------------------------------------------
+
+    function isValidAssignment(a) {
+      return isValidId(a.missionId) && isValidId(a.volunteerId);
+    }
+
+    match /assignments/{assignmentId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() && isValidId(assignmentId) && isValidAssignment(incoming()) &&
+                       exists(/databases/$(database)/documents/missions/$(incoming().missionId)) &&
+                       exists(/databases/$(database)/documents/volunteers/$(incoming().volunteerId));
+      allow delete: if isSignedIn();
+    }
+
+    // -------------------------------------------------------------------------
+    // HISTORICAL DEMAND
+    // -------------------------------------------------------------------------
+    
+    match /demandHistory/{id} {
+      allow read: if isSignedIn();
+      allow write: if isSignedIn() && isValidId(id);
+    }
+  }
+}

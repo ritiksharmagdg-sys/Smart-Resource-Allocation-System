@@ -1,0 +1,6 @@
+{
+  "name": "CivicFlow",
+  "description": "Real-time volunteer coordination platform with smart matching and geospatial intelligence.",
+  "requestFramePermissions": ["geolocation"],
+  "majorCapabilities": []
+}

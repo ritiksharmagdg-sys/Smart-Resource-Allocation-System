@@ -1,0 +1,73 @@
+{
+  "entities": {
+    "Volunteer": {
+      "title": "Volunteer",
+      "description": "A volunteer registered in the system",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "email": { "type": "string" },
+        "skills": { "type": "array", "items": { "type": "string" } },
+        "location": { "type": "string", "enum": ["Downtown", "Northside", "Eastside", "Westside"] },
+        "availability": { "type": "boolean" },
+        "rating": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "email", "skills", "location", "rating"]
+    },
+    "Mission": {
+      "title": "Mission",
+      "description": "A coordination task or mission",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "priority": { "type": "string", "enum": ["urgent", "high", "medium", "low"] },
+        "requiredSkills": { "type": "array", "items": { "type": "string" } },
+        "location": { "type": "string", "enum": ["Downtown", "Northside", "Eastside", "Westside"] },
+        "status": { "type": "string", "enum": ["open", "resolved"] },
+        "urgencyScore": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "priority", "requiredSkills", "location", "status", "urgencyScore"]
+    },
+    "Assignment": {
+      "title": "Assignment",
+      "description": "Links a volunteer to a mission",
+      "type": "object",
+      "properties": {
+        "missionId": { "type": "string" },
+        "volunteerId": { "type": "string" },
+        "assignedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["missionId", "volunteerId", "assignedAt"]
+    },
+    "HistoricalDemand": {
+      "title": "Historical Demand",
+      "description": "Weekly task counts for predictions",
+      "type": "object",
+      "properties": {
+        "week": { "type": "number" },
+        "count": { "type": "number" }
+      },
+      "required": ["week", "count"]
+    }
+  },
+  "firestore": {
+    "volunteers": {
+      "schema": "Volunteer",
+      "description": "Collection of all volunteers"
+    },
+    "missions": {
+      "schema": "Mission",
+      "description": "Collection of all missions"
+    },
+    "assignments": {
+      "schema": "Assignment",
+      "description": "Collection of active task assignments"
+    },
+    "demandHistory": {
+      "schema": "HistoricalDemand",
+      "description": "History of task counts"
+    }
+  }
+}
